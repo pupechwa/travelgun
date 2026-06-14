@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TravelGun ✈</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #F7F3EC;
+    --warm-white: #FDFAF5;
+    --sand: #E8E0D0;
+    --terracotta: #C4714A;
+    --terra-light: #F0D5C4;
+    --terra-dark: #8B4C2E;
+    --sage: #7A9E7E;
+    --sage-light: #D4E8D5;
+    --sky: #6B9FBF;
+    --sky-light: #D0E8F5;
+    --marigold: #E8A030;
+    --marigold-light: #FBE8C0;
+    --blush: #E8A0A0;
+    --blush-light: #F8E0E0;
+    --ink: #2C2420;
+    --ink-soft: #5C4F48;
+    --ink-muted: #8C7E78;
+    --radius: 18px;
+    --radius-sm: 10px;
+    --shadow: 0 4px 24px rgba(44,36,32,0.10);
+    --shadow-sm: 0 2px 10px rgba(44,36,32,0.07);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--ink); min-height: 100vh; }
+  h1, h2, h3 { font-family: 'Fraunces', serif; }
+
+  /* SCREENS */
+  .screen { display: none; min-height: 100vh; }
+  .screen.active { display: block; }
+
+  /* AUTH */
+  #auth-screen { background: var(--cream); display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 2rem; }
+  #auth-screen.active { display: flex; }
+  .auth-card { background: var(--warm-white); border-radius: var(--radius); padding: 3rem 2.5rem; max-width: 420px; width: 100%; box-shadow: var(--shadow); text-align: center; }
+  .auth-logo { font-family: 'Fraunces', serif; font-size: 2.2rem; font-weight: 400; color: var(--terracotta); margin-bottom: .25rem; letter-spacing: -1px; }
+  .auth-tagline { color: var(--ink-muted); font-size: .9rem; margin-bottom: 2rem; }
+  .auth-tabs { display: flex; background: var(--cream); border-radius: var(--radius-sm); padding: 4px; margin-bottom: 1.75rem; }
+  .auth-tab { flex: 1; padding: .6rem; border: none; background: transparent; border-radius: 8px; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: .9rem; color: var(--ink-muted); transition: all .2s; }
+  .auth-tab.active { background: var(--warm-white); color: var(--ink); box-shadow: var(--shadow-sm); }
+  .form-group { margin-bottom: 1rem; text-align: left; }
+  .form-group label { display: block; font-size: .8rem; color: var(--ink-soft); margin-bottom: .4rem; font-weight: 500; }
+  .form-group input, .form-group select, .form-group textarea { width: 100%; padding: .75rem 1rem; border: 1.5px solid var(--sand); border-radius: var(--radius-sm); font-family: 'DM Sans', sans-serif; font-size: .95rem; background: var(--warm-white); color: var(--ink); outline: none; transition: border-color .2s; }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--terracotta); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; padding: .75rem 1.5rem; border: none; border-radius: var(--radius-sm); font-family: 'DM Sans', sans-serif; font-size: .95rem; font-weight: 500; cursor: pointer; transition: all .2s; text-decoration: none; }
+  .btn-primary { background: var(--terracotta); color: white; width: 100%; }
+  .btn-primary:hover { background: var(--terra-dark); }
+  .btn-secondary { background: var(--cream); color: var(--ink); border: 1.5px solid var(--sand); }
+  .btn-secondary:hover { background: var(--sand); }
+  .btn-ghost { background: transparent; color: var(--ink-soft); padding: .5rem .75rem; }
+  .btn-ghost:hover { background: var(--cream); }
+  .btn-danger { background: #fee; color: #c44; border: 1.5px solid #fcc; }
+  .btn-sm { padding: .4rem .9rem; font-size: .85rem; }
+  .auth-error { color: #c44; font-size: .85rem; margin-bottom: 1rem; background: #fee; padding: .6rem 1rem; border-radius: 8px; }
+
+  /* APP LAYOUT */
+  #app-screen { display: none; }
+  #app-screen.active { display: flex; flex-direction: column; min-height: 100vh; }
+  .top-nav { background: var(--warm-white); border-bottom: 1.5px solid var(--sand); padding: 0 2rem; display: flex; align-items: center; height: 62px; position: sticky; top: 0; z-index: 100; gap: 1.5rem; }
+  .nav-logo { font-family: 'Fraunces', serif; font-size: 1.4rem; color: var(--terracotta); letter-spacing: -0.5px; margin-right: auto; cursor: pointer; }
+  .nav-link { color: var(--ink-muted); font-size: .9rem; cursor: pointer; padding: .4rem .6rem; border-radius: 8px; transition: all .2s; border: none; background: transparent; font-family: 'DM Sans', sans-serif; }
+  .nav-link:hover, .nav-link.active { background: var(--cream); color: var(--ink); }
+  .nav-avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--terracotta); color: white; display: flex; align-items: center; justify-content: center; font-size: .85rem; font-weight: 500; cursor: pointer; }
+  .main-content { flex: 1; padding: 2rem; max-width: 1200px; margin: 0 auto; width: 100%; }
+
+  /* VIEWS */
+  .view { display: none; }
+  .view.active { display: block; }
+  .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem; }
+  .page-title { font-size: 1.9rem; font-weight: 400; color: var(--ink); }
+  .page-subtitle { color: var(--ink-muted); font-size: .9rem; margin-top: .25rem; }
+
+  /* TRIPS GRID */
+  .trips-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem; }
+  .trip-card { background: var(--warm-white); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-sm); cursor: pointer; transition: transform .2s, box-shadow .2s; border: 1.5px solid var(--sand); }
+  .trip-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+  .trip-cover { height: 170px; background: var(--sand); position: relative; overflow: hidden; }
+  .trip-cover img { width: 100%; height: 100%; object-fit: cover; }
+  .trip-cover-placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 3rem; }
+  .trip-cover-gradient { position: absolute; inset: 0; background: linear-gradient(to top, rgba(44,36,32,.6) 0%, transparent 60%); }
+  .trip-cover-badge { position: absolute; top: .75rem; right: .75rem; background: var(--warm-white); color: var(--ink); font-size: .75rem; padding: .3rem .6rem; border-radius: 20px; font-weight: 500; }
+  .trip-body { padding: 1.25rem; }
+  .trip-name { font-size: 1.15rem; font-weight: 400; font-family: 'Fraunces', serif; margin-bottom: .2rem; }
+  .trip-dest { color: var(--terracotta); font-size: .85rem; margin-bottom: .75rem; }
+  .trip-meta { display: flex; gap: 1rem; font-size: .8rem; color: var(--ink-muted); }
+  .trip-stat { display: flex; align-items: center; gap: .3rem; }
+
+  /* DASHBOARD */
+  .dashboard-hero { border-radius: var(--radius); overflow: hidden; height: 260px; position: relative; margin-bottom: 2rem; background: var(--sand); }
+  .dashboard-hero img { width: 100%; height: 100%; object-fit: cover; }
+  .dashboard-hero-overlay { position: absolute; inset: 0; background: linear-gradient(135deg, rgba(44,36,32,.7) 0%, rgba(44,36,32,.3) 100%); display: flex; align-items: flex-end; padding: 2rem; }
+  .dashboard-hero-text h1 { color: white; font-size: 2.2rem; font-weight: 300; font-style: italic; }
+  .dashboard-hero-text p { color: rgba(255,255,255,.8); margin-top: .5rem; }
+  .stats-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+  .stat-card { background: var(--warm-white); border-radius: var(--radius-sm); padding: 1.25rem; border: 1.5px solid var(--sand); }
+  .stat-card .stat-label { font-size: .75rem; color: var(--ink-muted); margin-bottom: .4rem; text-transform: uppercase; letter-spacing: .05em; }
+  .stat-card .stat-value { font-family: 'Fraunces', serif; font-size: 1.8rem; font-weight: 300; color: var(--ink); }
+  .stat-card .stat-sub { font-size: .8rem; color: var(--terracotta); margin-top: .2rem; }
+  .two-col { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; }
+  @media (max-width: 768px) { .two-col { grid-template-columns: 1fr; } }
+  .section-card { background: var(--warm-white); border-radius: var(--radius); padding: 1.5rem; border: 1.5px solid var(--sand); margin-bottom: 1.5rem; }
+  .section-title { font-family: 'Fraunces', serif; font-size: 1.1rem; font-weight: 400; margin-bottom: 1rem; color: var(--ink); display: flex; align-items: center; gap: .5rem; }
+
+  /* TIMELINE */
+  .day-card { border-left: 3px solid var(--terra-light); padding-left: 1.25rem; margin-bottom: 1.5rem; position: relative; }
+  .day-card::before { content: ''; position: absolute; left: -7px; top: 4px; width: 11px; height: 11px; border-radius: 50%; background: var(--terracotta); }
+  .day-label { font-family: 'Fraunces', serif; font-size: 1rem; font-weight: 400; color: var(--terracotta); margin-bottom: .75rem; }
+  .activity-row { background: var(--cream); border-radius: var(--radius-sm); padding: .75rem 1rem; margin-bottom: .5rem; display: flex; align-items: center; gap: 1rem; }
+  .activity-time { font-size: .8rem; color: var(--ink-muted); min-width: 50px; }
+  .activity-name { font-weight: 500; font-size: .9rem; flex: 1; }
+  .activity-cost { font-size: .85rem; color: var(--sage); font-weight: 500; }
+  .status-badge { padding: .2rem .6rem; border-radius: 20px; font-size: .75rem; font-weight: 500; }
+  .status-planned { background: var(--sky-light); color: var(--sky); }
+  .status-confirmed { background: var(--sage-light); color: var(--sage); }
+  .status-done { background: var(--marigold-light); color: var(--marigold); }
+  .status-cancelled { background: var(--blush-light); color: #c44; }
+
+  /* MEMBERS */
+  .members-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; }
+  .member-card { background: var(--warm-white); border-radius: var(--radius); padding: 1.5rem; border: 1.5px solid var(--sand); text-align: center; }
+  .member-avatar { width: 64px; height: 64px; border-radius: 50%; margin: 0 auto 1rem; overflow: hidden; font-size: 2rem; display: flex; align-items: center; justify-content: center; background: var(--cream); }
+  .member-name { font-family: 'Fraunces', serif; font-size: 1rem; margin-bottom: .25rem; }
+  .member-role { font-size: .8rem; color: var(--ink-muted); margin-bottom: .75rem; }
+  .member-actions { display: flex; gap: .5rem; justify-content: center; }
+
+  /* PLANNER TABLE */
+  .planner-toolbar { display: flex; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap; align-items: center; }
+  .search-box { flex: 1; min-width: 200px; padding: .6rem 1rem; border: 1.5px solid var(--sand); border-radius: var(--radius-sm); font-family: 'DM Sans', sans-serif; font-size: .9rem; background: var(--warm-white); outline: none; }
+  .search-box:focus { border-color: var(--terracotta); }
+  .table-wrap { overflow-x: auto; border-radius: var(--radius); border: 1.5px solid var(--sand); }
+  table { width: 100%; border-collapse: collapse; background: var(--warm-white); min-width: 800px; }
+  th { background: var(--cream); padding: .75rem 1rem; text-align: left; font-size: .8rem; font-weight: 500; color: var(--ink-muted); text-transform: uppercase; letter-spacing: .05em; border-bottom: 1.5px solid var(--sand); white-space: nowrap; }
+  td { padding: .75rem 1rem; font-size: .9rem; border-bottom: 1px solid var(--cream); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--cream); }
+  .table-actions { display: flex; gap: .25rem; }
+
+  /* EXPENSES */
+  .expense-list .expense-item { display: flex; align-items: center; gap: 1rem; padding: .75rem 0; border-bottom: 1px solid var(--cream); }
+  .expense-cat { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0; }
+  .expense-info { flex: 1; }
+  .expense-title { font-weight: 500; font-size: .9rem; }
+  .expense-payer { font-size: .8rem; color: var(--ink-muted); }
+  .expense-amount { font-family: 'Fraunces', serif; font-size: 1.1rem; color: var(--ink); }
+  .settlement-row { display: flex; align-items: center; gap: 1rem; padding: .75rem; background: var(--terra-light); border-radius: var(--radius-sm); margin-bottom: .5rem; font-size: .9rem; }
+  .settlement-arrow { color: var(--terracotta); font-size: 1.2rem; }
+
+  /* PHOTOS */
+  .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 1rem; }
+  .photo-item { position: relative; border-radius: var(--radius-sm); overflow: hidden; aspect-ratio: 1; background: var(--sand); cursor: pointer; transform: rotate(var(--rot, 0deg)); transition: transform .2s; box-shadow: var(--shadow-sm); border: 4px solid white; }
+  .photo-item:hover { transform: rotate(0) scale(1.03); z-index: 10; }
+  .photo-item img { width: 100%; height: 100%; object-fit: cover; }
+  .photo-caption { position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(to top, rgba(44,36,32,.7), transparent); color: white; font-size: .75rem; padding: .5rem .6rem; }
+  .upload-zone { border: 2px dashed var(--sand); border-radius: var(--radius); padding: 2rem; text-align: center; cursor: pointer; color: var(--ink-muted); transition: all .2s; }
+  .upload-zone:hover { border-color: var(--terracotta); background: var(--terra-light); }
+
+  /* MODAL */
+  .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(44,36,32,.5); z-index: 1000; align-items: center; justify-content: center; padding: 1rem; }
+  .modal-backdrop.open { display: flex; }
+  .modal { background: var(--warm-white); border-radius: var(--radius); padding: 2rem; max-width: 560px; width: 100%; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(44,36,32,.25); }
+  .modal-title { font-family: 'Fraunces', serif; font-size: 1.4rem; font-weight: 400; margin-bottom: 1.5rem; }
+  .modal-actions { display: flex; gap: .75rem; margin-top: 1.5rem; justify-content: flex-end; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+  /* TABS */
+  .tab-bar { display: flex; gap: .25rem; background: var(--cream); border-radius: var(--radius-sm); padding: 4px; margin-bottom: 1.5rem; width: fit-content; }
+  .tab-btn { padding: .5rem 1rem; border: none; background: transparent; border-radius: 8px; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: .9rem; color: var(--ink-muted); transition: all .2s; }
+  .tab-btn.active { background: var(--warm-white); color: var(--ink); box-shadow: var(--shadow-sm); }
+
+  /* MISC */
+  .empty-state { text-align: center; padding: 4rem 2rem; color: var(--ink-muted); }
+  .empty-state .empty-icon { font-size: 3rem; margin-bottom: 1rem; }
+  .empty-state h3 { font-family: 'Fraunces', serif; font-weight: 400; color: var(--ink); margin-bottom: .5rem; }
+  .chip { display: inline-flex; align-items: center; gap: .3rem; padding: .25rem .7rem; border-radius: 20px; font-size: .8rem; background: var(--cream); color: var(--ink-soft); }
+  .chip-terra { background: var(--terra-light); color: var(--terra-dark); }
+  .chip-sage { background: var(--sage-light); color: var(--sage); }
+  .chip-sky { background: var(--sky-light); color: var(--sky); }
+  .toast { position: fixed; bottom: 2rem; right: 2rem; background: var(--ink); color: white; padding: .75rem 1.25rem; border-radius: var(--radius-sm); font-size: .9rem; z-index: 9999; transform: translateY(100px); transition: transform .3s; }
+  .toast.show { transform: translateY(0); }
+  .back-btn { display: inline-flex; align-items: center; gap: .5rem; color: var(--ink-muted); font-size: .9rem; cursor: pointer; padding: .4rem 0; margin-bottom: 1.25rem; background: none; border: none; font-family: 'DM Sans', sans-serif; }
+  .back-btn:hover { color: var(--ink); }
+  select option { font-family: 'DM Sans', sans-serif; }
+  .avatar-select { display: grid; grid-template-columns: repeat(6, 1fr); gap: .5rem; margin-top: .5rem; }
+  .avatar-opt { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; cursor: pointer; border: 2.5px solid transparent; transition: all .2s; background: var(--cream); }
+  .avatar-opt.selected { border-color: var(--terracotta); background: var(--terra-light); }
+  .location-preview { background: var(--cream); border-radius: var(--radius-sm); padding: 1rem; margin-top: .75rem; display: none; }
+  .loc-map { height: 100px; background: var(--sky-light); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--sky); font-size: .85rem; margin-bottom: .75rem; }
+  .loc-info { font-size: .85rem; color: var(--ink-soft); }
+  .budget-bar { height: 8px; background: var(--sand); border-radius: 4px; overflow: hidden; margin-top: .5rem; }
+  .budget-fill { height: 100%; background: var(--terracotta); border-radius: 4px; transition: width .5s; }
+  .budget-fill.over { background: #e24; }
+  .config-notice { background: var(--marigold-light); border: 1.5px solid var(--marigold); border-radius: var(--radius-sm); padding: 1rem 1.25rem; margin-bottom: 1.5rem; font-size: .9rem; color: var(--terra-dark); }
+  .config-notice strong { display: block; margin-bottom: .25rem; }
+</style>
+</head>
+<body>
+
+<!-- ===================== SUPABASE CONFIG ===================== -->
+<script>
+// ⚠️ REPLACE THESE WITH YOUR SUPABASE PROJECT VALUES
+const SUPABASE_URL = "https://apehgfejmvqzxvshptxs.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFwZWhnZmVqbXZxenh2c2hwdHhzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE0MjA1MzksImV4cCI6MjA5Njk5NjUzOX0.G1BoM2NmAGT-YMeYrJ4zYtuHMkdYOMyLgHYFf1oiFLU";
+const DEMO_MODE = (SUPABASE_URL === 'YOUR_SUPABASE_URL');
+</script>
+
+<!-- ===================== AUTH SCREEN ===================== -->
+<div id="auth-screen" class="screen active">
+  <div class="auth-card">
+    <div class="auth-logo">✈ TravelGun</div>
+    <div class="auth-tagline">Your cozy travel command center</div>
+    <div id="auth-config-notice" class="config-notice" style="display:none;">
+      <strong>⚙️ Demo Mode</strong>
+      Running without Supabase. Add your project URL & key at the top of the file to enable real accounts & data sync.
+      <br><button class="btn btn-secondary btn-sm" style="margin-top:.75rem" onclick="enterDemoMode()">Continue in Demo Mode →</button>
+    </div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchAuthTab('login')">Sign In</button>
+      <button class="auth-tab" onclick="switchAuthTab('register')">Sign Up</button>
+    </div>
+    <div id="auth-error" class="auth-error" style="display:none;"></div>
+    <div id="login-form">
+      <div class="form-group"><label>Email</label><input type="email" id="login-email" placeholder="you@email.com"></div>
+      <div class="form-group"><label>Password</label><input type="password" id="login-password" placeholder="••••••••"></div>
+      <button class="btn btn-primary" onclick="handleLogin()">Sign In</button>
+    </div>
+    <div id="register-form" style="display:none;">
+      <div class="form-group"><label>Name</label><input type="text" id="reg-name" placeholder="Your name"></div>
+      <div class="form-group"><label>Email</label><input type="email" id="reg-email" placeholder="you@email.com"></div>
+      <div class="form-group"><label>Password</label><input type="password" id="reg-password" placeholder="Min. 6 characters"></div>
+      <button class="btn btn-primary" onclick="handleRegister()">Create Account</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== APP SCREEN ===================== -->
+<div id="app-screen" class="screen">
+  <nav class="top-nav">
+    <div class="nav-logo" onclick="showView('trips')">✈ TravelGun</div>
+    <button class="nav-link" onclick="showView('trips')" data-view="trips">My Trips</button>
+    <div class="nav-avatar" id="user-avatar" onclick="handleLogout()" title="Sign out">?</div>
+  </nav>
+
+  <div class="main-content">
+    <!-- TRIPS VIEW -->
+    <div class="view active" id="view-trips">
+      <div class="page-header">
+        <div>
+          <div class="page-title">My Trips</div>
+          <div class="page-subtitle">Your travel adventures, all in one place</div>
+        </div>
+        <button class="btn btn-primary" onclick="openTripModal()">+ New Trip</button>
+      </div>
+      <div class="trips-grid" id="trips-grid"></div>
+    </div>
+
+    <!-- TRIP DETAIL VIEW -->
+    <div class="view" id="view-trip-detail">
+      <button class="back-btn" onclick="showView('trips')">← All Trips</button>
+      <div class="dashboard-hero" id="detail-hero">
+        <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:5rem;background:var(--sand);" id="detail-hero-placeholder">🌍</div>
+        <div class="dashboard-hero-overlay" id="detail-hero-overlay" style="display:none;">
+          <div class="dashboard-hero-text">
+            <h1 id="detail-trip-name">Trip Name</h1>
+            <p id="detail-trip-subtitle">Loading...</p>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;gap:.75rem;margin-bottom:2rem;flex-wrap:wrap;">
+        <button class="btn btn-secondary btn-sm" onclick="openTripModal(currentTripId)">✏️ Edit Trip</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteTrip(currentTripId)">🗑 Delete</button>
+      </div>
+      <div class="stats-row" id="detail-stats"></div>
+      <div class="tab-bar">
+        <button class="tab-btn active" onclick="switchTab('overview')">Overview</button>
+        <button class="tab-btn" onclick="switchTab('planner')">Planner</button>
+        <button class="tab-btn" onclick="switchTab('members')">Members</button>
+        <button class="tab-btn" onclick="switchTab('expenses')">Expenses</button>
+        <button class="tab-btn" onclick="switchTab('photos')">Photos</button>
+      </div>
+
+      <!-- OVERVIEW TAB -->
+      <div class="tab-content active" id="tab-overview">
+        <div class="two-col">
+          <div>
+            <div class="section-card">
+              <div class="section-title">📅 Upcoming Activities</div>
+              <div id="overview-activities"><div class="empty-state"><div class="empty-icon">🗓</div><p>No activities yet. Head to the Planner tab!</p></div></div>
+            </div>
+            <div class="section-card">
+              <div class="section-title">🗺 Day-by-Day Timeline</div>
+              <div id="overview-timeline"></div>
+            </div>
+          </div>
+          <div>
+            <div class="section-card">
+              <div class="section-title">💰 Budget</div>
+              <div id="overview-budget"></div>
+            </div>
+            <div class="section-card">
+              <div class="section-title">👥 Travel Crew</div>
+              <div id="overview-members"></div>
+            </div>
+            <div class="section-card">
+              <div class="section-title">📝 Notes</div>
+              <div id="overview-notes" style="font-size:.9rem;color:var(--ink-soft);line-height:1.6;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PLANNER TAB -->
+      <div class="tab-content" id="tab-planner" style="display:none;">
+        <div class="planner-toolbar">
+          <input class="search-box" id="planner-search" placeholder="Search activities..." oninput="renderPlanner()">
+          <select id="planner-filter-status" onchange="renderPlanner()" style="padding:.6rem 1rem;border:1.5px solid var(--sand);border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:.9rem;background:var(--warm-white);outline:none;">
+            <option value="">All statuses</option>
+            <option value="planned">Planned</option>
+            <option value="confirmed">Confirmed</option>
+            <option value="done">Done</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+          <button class="btn btn-primary btn-sm" onclick="openActivityModal()">+ Add Activity</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th onclick="setPlannerSort('day')" style="cursor:pointer;">Day ↕</th>
+                <th onclick="setPlannerSort('date')" style="cursor:pointer;">Date ↕</th>
+                <th>Time</th>
+                <th onclick="setPlannerSort('activity')" style="cursor:pointer;">Activity ↕</th>
+                <th>Location</th>
+                <th onclick="setPlannerSort('cost')" style="cursor:pointer;">Cost ↕</th>
+                <th>Member</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="planner-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- MEMBERS TAB -->
+      <div class="tab-content" id="tab-members" style="display:none;">
+        <div style="display:flex;justify-content:flex-end;margin-bottom:1rem;">
+          <button class="btn btn-primary btn-sm" onclick="openMemberModal()">+ Add Member</button>
+        </div>
+        <div class="members-grid" id="members-grid"></div>
+      </div>
+
+      <!-- EXPENSES TAB -->
+      <div class="tab-content" id="tab-expenses" style="display:none;">
+        <div style="display:flex;justify-content:flex-end;margin-bottom:1rem;gap:.75rem;">
+          <button class="btn btn-primary btn-sm" onclick="openExpenseModal()">+ Add Expense</button>
+        </div>
+        <div class="two-col">
+          <div>
+            <div class="section-card">
+              <div class="section-title">💳 All Expenses</div>
+              <div class="expense-list" id="expense-list"></div>
+            </div>
+          </div>
+          <div>
+            <div class="section-card">
+              <div class="section-title">⚖️ Who Owes Whom</div>
+              <div id="settlements"></div>
+            </div>
+            <div class="section-card">
+              <div class="section-title">📊 By Category</div>
+              <div id="expense-by-cat"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PHOTOS TAB -->
+      <div class="tab-content" id="tab-photos" style="display:none;">
+        <div class="upload-zone" onclick="document.getElementById('photo-upload-input').click()">
+          <div style="font-size:2rem;margin-bottom:.5rem;">📷</div>
+          <div style="font-weight:500;margin-bottom:.25rem;">Add Photos</div>
+          <div style="font-size:.85rem;">Click to upload — they'll appear in your scrapbook</div>
+          <input type="file" id="photo-upload-input" accept="image/*" multiple style="display:none;" onchange="handlePhotoUpload(this)">
+        </div>
+        <div class="photo-grid" id="photo-grid" style="margin-top:1.5rem;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MODALS ===================== -->
+
+<!-- Trip Modal -->
+<div class="modal-backdrop" id="trip-modal">
+  <div class="modal">
+    <div class="modal-title" id="trip-modal-title">New Trip</div>
+    <div class="form-row">
+      <div class="form-group"><label>Trip Name</label><input type="text" id="trip-name" placeholder="Summer in Santorini"></div>
+      <div class="form-group"><label>Destination</label><input type="text" id="trip-dest" placeholder="Santorini, Greece"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Start Date</label><input type="date" id="trip-start"></div>
+      <div class="form-group"><label>End Date</label><input type="date" id="trip-end"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Budget (THB)</label><input type="number" id="trip-budget" placeholder="50000"></div>
+      <div class="form-group"><label>Cover Image URL</label><input type="url" id="trip-cover" placeholder="https://..."></div>
+    </div>
+    <div class="form-group"><label>Notes</label><textarea id="trip-notes" rows="3" placeholder="Things to remember, ideas, packing list..."></textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('trip-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveTrip()">Save Trip</button>
+    </div>
+  </div>
+</div>
+
+<!-- Activity Modal -->
+<div class="modal-backdrop" id="activity-modal">
+  <div class="modal">
+    <div class="modal-title" id="activity-modal-title">New Activity</div>
+    <div class="form-row">
+      <div class="form-group"><label>Day #</label><input type="number" id="act-day" placeholder="1" min="1"></div>
+      <div class="form-group"><label>Date</label><input type="date" id="act-date"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Time</label><input type="time" id="act-time"></div>
+      <div class="form-group"><label>Activity Name</label><input type="text" id="act-name" placeholder="Visit Blue Lagoon" oninput="updateLocationPreview(this.value)"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Location</label><input type="text" id="act-location" placeholder="Reykjavik, Iceland"></div>
+      <div class="form-group"><label>Cost (THB)</label><input type="number" id="act-cost" placeholder="0"></div>
+    </div>
+    <div id="location-preview" class="location-preview">
+      <div class="loc-map">🗺 Map preview — add your Google Maps API for live maps</div>
+      <div class="loc-info">📍 <span id="loc-address">Location details will show here</span></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Assigned Member</label>
+        <select id="act-member"><option value="">Unassigned</option></select>
+      </div>
+      <div class="form-group">
+        <label>Status</label>
+        <select id="act-status">
+          <option value="planned">Planned</option>
+          <option value="confirmed">Confirmed</option>
+          <option value="done">Done</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group"><label>Notes</label><textarea id="act-notes" rows="2" placeholder="Booking reference, tips..."></textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('activity-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveActivity()">Save Activity</button>
+    </div>
+  </div>
+</div>
+
+<!-- Member Modal -->
+<div class="modal-backdrop" id="member-modal">
+  <div class="modal">
+    <div class="modal-title" id="member-modal-title">Add Member</div>
+    <div class="form-group">
+      <label>Name</label>
+      <input type="text" id="mem-name" placeholder="Alex Kim">
+    </div>
+    <div class="form-group">
+      <label>Role</label>
+      <input type="text" id="mem-role" placeholder="Trip Leader, Navigator...">
+    </div>
+    <div class="form-group">
+      <label>Avatar</label>
+      <div class="avatar-select" id="avatar-select"></div>
+    </div>
+    <div class="form-group"><label>Notes</label><textarea id="mem-notes" rows="2" placeholder="Dietary needs, preferences..."></textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('member-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveMember()">Save Member</button>
+    </div>
+  </div>
+</div>
+
+<!-- Expense Modal -->
+<div class="modal-backdrop" id="expense-modal">
+  <div class="modal">
+    <div class="modal-title" id="expense-modal-title">Add Expense</div>
+    <div class="form-row">
+      <div class="form-group"><label>Description</label><input type="text" id="exp-desc" placeholder="Hotel night 1"></div>
+      <div class="form-group"><label>Amount (THB)</label><input type="number" id="exp-amount" placeholder="0"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Category</label>
+        <select id="exp-cat">
+          <option value="accommodation">🏨 Accommodation</option>
+          <option value="food">🍜 Food & Drink</option>
+          <option value="transport">✈️ Transport</option>
+          <option value="activities">🎡 Activities</option>
+          <option value="shopping">🛍 Shopping</option>
+          <option value="other">📦 Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Paid by</label>
+        <select id="exp-payer"></select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Shared with (select all that apply)</label>
+      <div id="exp-shared" style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.5rem;"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal('expense-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveExpense()">Save Expense</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ===================== JAVASCRIPT ===================== -->
+<script>
+// ——— STATE ———
+let supabase = null;
+let currentUser = null;
+let currentTripId = null;
+let trips = [];
+let activities = [];
+let members = [];
+let expenses = [];
+let photos = [];
+let plannerSort = { key: 'day', dir: 'asc' };
+let editingId = { trip: null, activity: null, member: null, expense: null };
+let selectedAvatar = '🧳';
+
+const AVATARS = ['🧳','🌍','✈️','🗺','🏖','🏔','🚂','🚢','🎒','🌸','🍜','🎭','🏕','🚵','🤿','🧗','🎿','🏄','🎸','🌅'];
+const CAT_ICONS = { accommodation:'🏨', food:'🍜', transport:'✈️', activities:'🎡', shopping:'🛍', other:'📦' };
+
+// ——— INIT ———
+window.onload = async () => {
+  if (!DEMO_MODE) {
+    try {
+      supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) { currentUser = session.user; enterApp(); }
+      else { showAuthScreen(); }
+      supabase.auth.onAuthStateChange((_event, session) => {
+        if (session) { currentUser = session.user; enterApp(); }
+        else { showAuthScreen(); }
+      });
+    } catch(e) { showAuthScreen(); }
+  } else {
+    showAuthScreen();
+    document.getElementById('auth-config-notice').style.display = 'block';
+    document.getElementById('login-form').style.display = 'none';
+    document.getElementById('register-form').style.display = 'none';
+  }
+  renderAvatarSelect();
+};
+
+function showAuthScreen() {
+  document.getElementById('auth-screen').classList.add('active');
+  document.getElementById('app-screen').classList.remove('active');
+}
+
+function enterDemoMode() {
+  currentUser = { id: 'demo', email: 'demo@travelgun.app', user_metadata: { full_name: 'Traveler' } };
+  loadDemoData();
+  enterApp();
+}
+
+function enterApp() {
+  document.getElementById('auth-screen').classList.remove('active');
+  document.getElementById('app-screen').classList.add('active');
+  const name = (currentUser.user_metadata?.full_name || currentUser.email || '?')[0].toUpperCase();
+  document.getElementById('user-avatar').textContent = name;
+  loadTrips();
+}
+
+// ——— AUTH ———
+function switchAuthTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t,i) => t.classList.toggle('active', (i===0 && tab==='login')||(i===1 && tab==='register')));
+  document.getElementById('login-form').style.display = tab === 'login' ? '' : 'none';
+  document.getElementById('register-form').style.display = tab === 'register' ? '' : 'none';
+  document.getElementById('auth-error').style.display = 'none';
+}
+
+async function handleLogin() {
+  if (!supabase) { showError('Setup Supabase first or use Demo Mode'); return; }
+  const email = document.getElementById('login-email').value;
+  const password = document.getElementById('login-password').value;
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) showError(error.message);
+}
+
+async function handleRegister() {
+  if (!supabase) { showError('Setup Supabase first or use Demo Mode'); return; }
+  const name = document.getElementById('reg-name').value;
+  const email = document.getElementById('reg-email').value;
+  const password = document.getElementById('reg-password').value;
+  const { error } = await supabase.auth.signUp({ email, password, options: { data: { full_name: name } } });
+  if (error) showError(error.message);
+  else showError('Check your email to confirm!', true);
+}
+
+async function handleLogout() {
+  if (supabase) await supabase.auth.signOut();
+  currentUser = null; currentTripId = null;
+  trips = []; activities = []; members = []; expenses = []; photos = [];
+  showAuthScreen();
+  toast('Signed out. Safe travels! ✈️');
+}
+
+function showError(msg, success = false) {
+  const el = document.getElementById('auth-error');
+  el.textContent = msg;
+  el.style.display = '';
+  if (success) el.style.background = '#e8f5e9', el.style.color = '#388e3c';
+}
+
+// ——— DATA LAYER ———
+async function loadTrips() {
+  if (DEMO_MODE) { renderTrips(); return; }
+  const { data } = await supabase.from('trips').select('*').order('created_at', { ascending: false });
+  trips = data || [];
+  renderTrips();
+}
+
+async function loadTripData(id) {
+  if (DEMO_MODE) { renderTripDetail(); return; }
+  const [a, m, e, p] = await Promise.all([
+    supabase.from('activities').select('*').eq('trip_id', id).order('day').order('time'),
+    supabase.from('members').select('*').eq('trip_id', id),
+    supabase.from('expenses').select('*').eq('trip_id', id).order('created_at', { ascending: false }),
+    supabase.from('photos').select('*').eq('trip_id', id).order('created_at', { ascending: false })
+  ]);
+  activities = a.data || [];
+  members = m.data || [];
+  expenses = e.data || [];
+  photos = p.data || [];
+  renderTripDetail();
+}
+
+// ——— DEMO DATA ———
+function loadDemoData() {
+  trips = [
+    { id: 'trip1', user_id: 'demo', name: 'Golden Week in Japan', destination: 'Tokyo & Kyoto, Japan', start_date: '2025-11-01', end_date: '2025-11-10', budget: 120000, notes: 'Cherry blossoms! Book Shinkansen early. Try the ramen in Shibuya.', cover_url: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=800&q=80' },
+    { id: 'trip2', user_id: 'demo', name: 'Chiang Mai Chill', destination: 'Chiang Mai, Thailand', start_date: '2025-12-20', end_date: '2025-12-27', budget: 30000, notes: 'Night markets, cooking class, temple hopping!', cover_url: 'https://images.unsplash.com/photo-1528360983277-13d401cdc186?w=800&q=80' }
+  ];
+}
+
+function loadDemoTripData(id) {
+  if (id === 'trip1') {
+    activities = [
+      { id:'a1', trip_id:'trip1', day:1, date:'2025-11-01', time:'14:00', activity:'Check-in Shinjuku Hotel', location:'Shinjuku, Tokyo', cost:3500, member_id:'m1', status:'confirmed', notes:'Bring passport' },
+      { id:'a2', trip_id:'trip1', day:1, date:'2025-11-01', time:'19:00', activity:'Ramen at Ichiran', location:'Shibuya, Tokyo', cost:450, member_id:'', status:'planned', notes:'' },
+      { id:'a3', trip_id:'trip1', day:2, date:'2025-11-02', time:'09:00', activity:'Senso-ji Temple', location:'Asakusa, Tokyo', cost:0, member_id:'m2', status:'confirmed', notes:'Get there early!' },
+      { id:'a4', trip_id:'trip1', day:3, date:'2025-11-03', time:'08:00', activity:'Shinkansen to Kyoto', location:'Tokyo Station', cost:5800, member_id:'m1', status:'confirmed', notes:'N700S Nozomi' }
+    ];
+    members = [
+      { id:'m1', trip_id:'trip1', name:'Nook', role:'Trip Leader', avatar:'🗺', notes:'Handles bookings' },
+      { id:'m2', trip_id:'trip1', name:'Mint', role:'Photographer', avatar:'📸', notes:'DSLR & drone' },
+      { id:'m3', trip_id:'trip1', name:'Beam', role:'Food Scout', avatar:'🍜', notes:'Finds all the best eats' }
+    ];
+    expenses = [
+      { id:'e1', trip_id:'trip1', description:'Hotel 5 nights', amount:17500, category:'accommodation', payer_id:'m1', shared_with:['m1','m2','m3'] },
+      { id:'e2', trip_id:'trip1', description:'Shinkansen passes', amount:11600, category:'transport', payer_id:'m2', shared_with:['m1','m2','m3'] },
+      { id:'e3', trip_id:'trip1', description:'TeamLab Planets', amount:2700, category:'activities', payer_id:'m3', shared_with:['m1','m2','m3'] },
+      { id:'e4', trip_id:'trip1', description:'Ramen dinner', amount:1350, category:'food', payer_id:'m1', shared_with:['m1','m2','m3'] }
+    ];
+    photos = [
+      { id:'p1', url:'https://images.unsplash.com/photo-1528360983277-13d401cdc186?w=400&q=60', caption:'Arrival in Tokyo' },
+      { id:'p2', url:'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=400&q=60', caption:'Senso-ji at dawn' },
+      { id:'p3', url:'https://images.unsplash.com/photo-1601042879364-f3947d3f9c16?w=400&q=60', caption:'Kyoto vibes' }
+    ];
+  } else {
+    activities = [
+      { id:'a5', trip_id:'trip2', day:1, date:'2025-12-20', time:'15:00', activity:'Check-in Nimman area', location:'Nimman, Chiang Mai', cost:900, member_id:'m4', status:'confirmed', notes:'' },
+      { id:'a6', trip_id:'trip2', day:2, date:'2025-12-21', time:'10:00', activity:'Thai Cooking Class', location:'Old City, Chiang Mai', cost:1200, member_id:'m4', status:'planned', notes:'Vegetarian options available' }
+    ];
+    members = [{ id:'m4', trip_id:'trip2', name:'You', role:'Solo Traveler', avatar:'🧳', notes:'' }];
+    expenses = [{ id:'e5', trip_id:'trip2', description:'Guesthouse', amount:3150, category:'accommodation', payer_id:'m4', shared_with:['m4'] }];
+    photos = [];
+  }
+}
+
+// ——— VIEWS ———
+function showView(view, tripId) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + view).classList.add('active');
+  if (view === 'trip-detail' && tripId) {
+    currentTripId = tripId;
+    if (DEMO_MODE) loadDemoTripData(tripId);
+    else loadTripData(tripId);
+    switchTab('overview');
+  }
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
+  document.querySelector(`.tab-btn[onclick="switchTab('${tab}')"]`).classList.add('active');
+  document.getElementById('tab-' + tab).style.display = '';
+  if (tab === 'planner') renderPlanner();
+  if (tab === 'members') renderMembers();
+  if (tab === 'expenses') renderExpenses();
+  if (tab === 'photos') renderPhotos();
+}
+
+// ——— RENDER TRIPS ———
+function renderTrips() {
+  const grid = document.getElementById('trips-grid');
+  if (!trips.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">✈️</div><h3>No trips yet!</h3><p>Create your first adventure above.</p></div>`;
+    return;
+  }
+  grid.innerHTML = trips.map(t => {
+    const days = t.start_date && t.end_date ? Math.ceil((new Date(t.end_date)-new Date(t.start_date))/(1000*60*60*24))+1 : '?';
+    const coverEl = t.cover_url
+      ? `<img src="${t.cover_url}" alt="${t.name}"><div class="trip-cover-gradient"></div>`
+      : `<div class="trip-cover-placeholder">🌍</div>`;
+    return `<div class="trip-card" onclick="showView('trip-detail','${t.id}')">
+      <div class="trip-cover">${coverEl}<div class="trip-cover-badge">${days} days</div></div>
+      <div class="trip-body">
+        <div class="trip-name">${t.name}</div>
+        <div class="trip-dest">📍 ${t.destination || 'Destination TBD'}</div>
+        <div class="trip-meta">
+          <div class="trip-stat">📅 ${fmt(t.start_date)}</div>
+          <div class="trip-stat">💰 ฿${(t.budget||0).toLocaleString()}</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ——— RENDER TRIP DETAIL ———
+function renderTripDetail() {
+  const trip = trips.find(t => t.id === currentTripId);
+  if (!trip) return;
+
+  // Hero
+  const heroPlaceholder = document.getElementById('detail-hero-placeholder');
+  const heroOverlay = document.getElementById('detail-hero-overlay');
+  if (trip.cover_url) {
+    heroPlaceholder.style.display = 'none';
+    heroOverlay.style.display = '';
+    document.getElementById('detail-hero').style.backgroundImage = `url(${trip.cover_url})`;
+    document.getElementById('detail-hero').style.backgroundSize = 'cover';
+    document.getElementById('detail-hero').style.backgroundPosition = 'center';
+  }
+  document.getElementById('detail-trip-name').textContent = trip.name;
+  const days = trip.start_date && trip.end_date ? Math.ceil((new Date(trip.end_date)-new Date(trip.start_date))/(1000*60*60*24))+1 : 0;
+  document.getElementById('detail-trip-subtitle').textContent = `${trip.destination} · ${fmt(trip.start_date)} → ${fmt(trip.end_date)}`;
+
+  // Stats
+  const totalSpent = expenses.reduce((s,e) => s+(e.amount||0), 0);
+  const pct = trip.budget ? Math.min(100, Math.round(totalSpent/trip.budget*100)) : 0;
+  document.getElementById('detail-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Duration</div><div class="stat-value">${days}</div><div class="stat-sub">days</div></div>
+    <div class="stat-card"><div class="stat-label">Activities</div><div class="stat-value">${activities.length}</div><div class="stat-sub">planned</div></div>
+    <div class="stat-card"><div class="stat-label">Budget</div><div class="stat-value">฿${Math.round(trip.budget||0).toLocaleString()}</div><div class="stat-sub">${pct}% used</div></div>
+    <div class="stat-card"><div class="stat-label">Spent</div><div class="stat-value">฿${Math.round(totalSpent).toLocaleString()}</div><div class="stat-sub">${members.length} travelers</div></div>
+  `;
+
+  // Overview
+  renderOverview(trip, totalSpent, pct);
+}
+
+function renderOverview(trip, totalSpent, pct) {
+  // Upcoming activities
+  const upcoming = activities.filter(a => a.status !== 'done' && a.status !== 'cancelled').slice(0,5);
+  document.getElementById('overview-activities').innerHTML = upcoming.length
+    ? upcoming.map(a => `<div class="activity-row">
+        <div class="activity-time">${a.time||'--:--'}</div>
+        <div class="activity-name">${a.activity}</div>
+        <div class="activity-cost">฿${(a.cost||0).toLocaleString()}</div>
+        <span class="status-badge status-${a.status}">${a.status}</span>
+      </div>`).join('')
+    : '<div style="color:var(--ink-muted);font-size:.9rem;">No upcoming activities.</div>';
+
+  // Timeline
+  const byDay = {};
+  activities.forEach(a => { (byDay[a.day] = byDay[a.day]||[]).push(a); });
+  document.getElementById('overview-timeline').innerHTML = Object.keys(byDay).sort((a,b)=>a-b).map(day => `
+    <div class="day-card">
+      <div class="day-label">Day ${day} · ${fmt(byDay[day][0]?.date)}</div>
+      ${byDay[day].map(a => `<div class="activity-row">
+        <div class="activity-time">${a.time||'--:--'}</div>
+        <div class="activity-name">${a.activity}</div>
+        <div class="activity-cost">฿${(a.cost||0).toLocaleString()}</div>
+      </div>`).join('')}
+    </div>`).join('') || '<div style="color:var(--ink-muted);font-size:.9rem;">No days planned yet.</div>';
+
+  // Budget
+  const remaining = (trip.budget||0) - totalSpent;
+  document.getElementById('overview-budget').innerHTML = `
+    <div style="display:flex;justify-content:space-between;font-size:.9rem;margin-bottom:.5rem;">
+      <span>฿${Math.round(totalSpent).toLocaleString()} spent</span>
+      <span style="color:var(--ink-muted);">of ฿${Math.round(trip.budget||0).toLocaleString()}</span>
+    </div>
+    <div class="budget-bar"><div class="budget-fill${pct>=100?' over':''}" style="width:${pct}%"></div></div>
+    <div style="font-size:.8rem;color:var(--ink-muted);margin-top:.5rem;">${remaining>=0?'฿'+Math.round(remaining).toLocaleString()+' remaining':'฿'+Math.round(Math.abs(remaining)).toLocaleString()+' over budget!'}</div>
+  `;
+
+  // Members
+  document.getElementById('overview-members').innerHTML = members.length
+    ? `<div style="display:flex;flex-wrap:wrap;gap:.5rem;">${members.map(m=>`<div style="display:flex;align-items:center;gap:.5rem;background:var(--cream);padding:.4rem .75rem;border-radius:20px;font-size:.85rem;"><span>${m.avatar||'🧳'}</span><span>${m.name}</span></div>`).join('')}</div>`
+    : '<div style="color:var(--ink-muted);font-size:.9rem;">No members yet.</div>';
+
+  document.getElementById('overview-notes').textContent = trip.notes || 'No notes yet.';
+}
+
+// ——— PLANNER ———
+let plannerSortKey = 'day', plannerSortDir = 1;
+function setPlannerSort(key) {
+  if (plannerSortKey === key) plannerSortDir *= -1;
+  else { plannerSortKey = key; plannerSortDir = 1; }
+  renderPlanner();
+}
+function renderPlanner() {
+  const search = (document.getElementById('planner-search')?.value||'').toLowerCase();
+  const filterStatus = document.getElementById('planner-filter-status')?.value||'';
+  let rows = activities.filter(a => {
+    if (filterStatus && a.status !== filterStatus) return false;
+    if (search) return [a.activity,a.location,a.notes].join(' ').toLowerCase().includes(search);
+    return true;
+  });
+  rows.sort((a,b) => {
+    let va = a[plannerSortKey]||'', vb = b[plannerSortKey]||'';
+    if (!isNaN(va)) va = +va, vb = +vb;
+    return va < vb ? -plannerSortDir : va > vb ? plannerSortDir : 0;
+  });
+  const memberMap = {};
+  members.forEach(m => memberMap[m.id] = m);
+  document.getElementById('planner-body').innerHTML = rows.length
+    ? rows.map(a => `<tr>
+        <td>${a.day||'—'}</td>
+        <td style="white-space:nowrap;">${fmt(a.date)}</td>
+        <td>${a.time||'—'}</td>
+        <td><strong style="font-weight:500;">${a.activity}</strong>${a.notes?`<br><small style="color:var(--ink-muted)">${a.notes}</small>`:''}</td>
+        <td>📍 ${a.location||'—'}</td>
+        <td style="white-space:nowrap;">฿${(a.cost||0).toLocaleString()}</td>
+        <td>${memberMap[a.member_id]?`${memberMap[a.member_id].avatar} ${memberMap[a.member_id].name}`:'—'}</td>
+        <td><span class="status-badge status-${a.status}">${a.status}</span></td>
+        <td><div class="table-actions">
+          <button class="btn btn-ghost btn-sm" onclick="openActivityModal('${a.id}')">✏️</button>
+          <button class="btn btn-ghost btn-sm" onclick="deleteActivity('${a.id}')">🗑</button>
+        </div></td>
+      </tr>`).join('')
+    : `<tr><td colspan="9" style="text-align:center;padding:2rem;color:var(--ink-muted);">No activities found. Add your first one!</td></tr>`;
+}
+
+// ——— MEMBERS ———
+function renderMembers() {
+  document.getElementById('members-grid').innerHTML = members.length
+    ? members.map(m => `<div class="member-card">
+        <div class="member-avatar">${m.avatar||'🧳'}</div>
+        <div class="member-name">${m.name}</div>
+        <div class="member-role">${m.role||'Member'}</div>
+        ${m.notes?`<div style="font-size:.8rem;color:var(--ink-muted);margin-bottom:.75rem;">${m.notes}</div>`:''}
+        <div class="member-actions">
+          <button class="btn btn-secondary btn-sm" onclick="openMemberModal('${m.id}')">✏️ Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteMember('${m.id}')">🗑</button>
+        </div>
+      </div>`).join('')
+    : `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">👥</div><h3>No members yet</h3><p>Add your travel crew!</p></div>`;
+}
+
+function renderAvatarSelect() {
+  document.getElementById('avatar-select').innerHTML = AVATARS.map(a =>
+    `<div class="avatar-opt${a===selectedAvatar?' selected':''}" onclick="selectAvatar('${a}')">${a}</div>`
+  ).join('');
+}
+function selectAvatar(a) {
+  selectedAvatar = a;
+  document.querySelectorAll('.avatar-opt').forEach(el => el.classList.toggle('selected', el.textContent === a));
+}
+
+// ——— EXPENSES ———
+function renderExpenses() {
+  const memberMap = {};
+  members.forEach(m => memberMap[m.id] = m);
+
+  document.getElementById('expense-list').innerHTML = expenses.length
+    ? expenses.map(e => `<div class="expense-item">
+        <div class="expense-cat">${CAT_ICONS[e.category]||'📦'}</div>
+        <div class="expense-info">
+          <div class="expense-title">${e.description}</div>
+          <div class="expense-payer">Paid by ${memberMap[e.payer_id]?.name||'?'}</div>
+        </div>
+        <div class="expense-amount">฿${(e.amount||0).toLocaleString()}</div>
+        <div class="table-actions">
+          <button class="btn btn-ghost btn-sm" onclick="openExpenseModal('${e.id}')">✏️</button>
+          <button class="btn btn-ghost btn-sm" onclick="deleteExpense('${e.id}')">🗑</button>
+        </div>
+      </div>`).join('')
+    : '<div style="color:var(--ink-muted);font-size:.9rem;padding:1rem 0;">No expenses yet.</div>';
+
+  // By category
+  const byCat = {};
+  expenses.forEach(e => byCat[e.category] = (byCat[e.category]||0) + (e.amount||0));
+  const total = Object.values(byCat).reduce((s,v)=>s+v,0);
+  document.getElementById('expense-by-cat').innerHTML = Object.entries(byCat).map(([cat, amt]) => `
+    <div style="margin-bottom:.75rem;">
+      <div style="display:flex;justify-content:space-between;font-size:.85rem;margin-bottom:.3rem;">
+        <span>${CAT_ICONS[cat]} ${cat}</span><span>฿${Math.round(amt).toLocaleString()}</span>
+      </div>
+      <div class="budget-bar"><div class="budget-fill" style="width:${total?Math.round(amt/total*100):0}%;background:var(--sage)"></div></div>
+    </div>`).join('') || '<div style="color:var(--ink-muted);font-size:.9rem;">No data yet.</div>';
+
+  // Settlements
+  if (!members.length) { document.getElementById('settlements').innerHTML = '<div style="color:var(--ink-muted);font-size:.9rem;">Add members first.</div>'; return; }
+  const balances = {};
+  members.forEach(m => balances[m.id] = 0);
+  expenses.forEach(e => {
+    const shared = e.shared_with?.length || 1;
+    const perPerson = (e.amount||0) / shared;
+    if (balances[e.payer_id] !== undefined) balances[e.payer_id] += (e.amount||0);
+    (e.shared_with||[]).forEach(mid => { if (balances[mid] !== undefined) balances[mid] -= perPerson; });
+  });
+  const creditors = members.filter(m => balances[m.id] > 0).sort((a,b) => balances[b.id]-balances[a.id]);
+  const debtors = members.filter(m => balances[m.id] < 0).sort((a,b) => balances[a.id]-balances[b.id]);
+  const settlements = [];
+  const bal = {...balances};
+  let ci = 0, di = 0;
+  while (ci < creditors.length && di < debtors.length) {
+    const c = creditors[ci], d = debtors[di];
+    const amt = Math.min(bal[c.id], -bal[d.id]);
+    if (amt > 0.5) settlements.push({ from: d.name, to: c.name, amt });
+    bal[c.id] -= amt; bal[d.id] += amt;
+    if (Math.abs(bal[c.id]) < 0.5) ci++;
+    if (Math.abs(bal[d.id]) < 0.5) di++;
+  }
+  document.getElementById('settlements').innerHTML = settlements.length
+    ? settlements.map(s => `<div class="settlement-row"><strong>${s.from}</strong><span class="settlement-arrow">→</span><strong>${s.to}</strong><span style="margin-left:auto;font-family:'Fraunces',serif;font-size:1.1rem;">฿${Math.round(s.amt).toLocaleString()}</span></div>`).join('')
+    : '<div style="color:var(--sage);font-size:.9rem;padding:.75rem;background:var(--sage-light);border-radius:var(--radius-sm);">✓ All settled up!</div>';
+}
+
+// ——— PHOTOS ———
+function renderPhotos() {
+  const rots = ['-2deg','1deg','-1deg','2deg','0deg','-3deg'];
+  document.getElementById('photo-grid').innerHTML = photos.length
+    ? photos.map((p,i) => `<div class="photo-item" style="--rot:${rots[i%6]}">
+        <img src="${p.url}" alt="${p.caption||''}">
+        ${p.caption?`<div class="photo-caption">${p.caption}</div>`:''}
+      </div>`).join('')
+    : '';
+}
+
+async function handlePhotoUpload(input) {
+  const files = Array.from(input.files);
+  for (const file of files) {
+    const caption = file.name.replace(/\.[^.]+$/, '').replace(/_/g,' ');
+    if (DEMO_MODE || !supabase) {
+      const reader = new FileReader();
+      reader.onload = e => {
+        photos.unshift({ id: 'p'+Date.now(), url: e.target.result, caption });
+        renderPhotos();
+      };
+      reader.readAsDataURL(file);
+    } else {
+      const path = `${currentUser.id}/${currentTripId}/${Date.now()}_${file.name}`;
+      const { data, error } = await supabase.storage.from('photos').upload(path, file);
+      if (!error) {
+        const { data: { publicUrl } } = supabase.storage.from('photos').getPublicUrl(path);
+        const { data: photo } = await supabase.from('photos').insert([{ trip_id: currentTripId, url: publicUrl, caption }]).select().single();
+        photos.unshift(photo);
+        renderPhotos();
+      }
+    }
+  }
+  toast('Photos added! 📸');
+}
+
+// ——— MODALS ———
+function openTripModal(id) {
+  editingId.trip = id||null;
+  document.getElementById('trip-modal-title').textContent = id ? 'Edit Trip' : 'New Trip';
+  const trip = id ? trips.find(t=>t.id===id) : {};
+  document.getElementById('trip-name').value = trip?.name||'';
+  document.getElementById('trip-dest').value = trip?.destination||'';
+  document.getElementById('trip-start').value = trip?.start_date||'';
+  document.getElementById('trip-end').value = trip?.end_date||'';
+  document.getElementById('trip-budget').value = trip?.budget||'';
+  document.getElementById('trip-cover').value = trip?.cover_url||'';
+  document.getElementById('trip-notes').value = trip?.notes||'';
+  openModal('trip-modal');
+}
+
+async function saveTrip() {
+  const data = {
+    name: document.getElementById('trip-name').value,
+    destination: document.getElementById('trip-dest').value,
+    start_date: document.getElementById('trip-start').value,
+    end_date: document.getElementById('trip-end').value,
+    budget: +document.getElementById('trip-budget').value||0,
+    cover_url: document.getElementById('trip-cover').value,
+    notes: document.getElementById('trip-notes').value
+  };
+  if (!data.name) { toast('Trip name is required'); return; }
+  if (DEMO_MODE) {
+    if (editingId.trip) Object.assign(trips.find(t=>t.id===editingId.trip), data);
+    else trips.unshift({ ...data, id: 'trip'+Date.now(), user_id: 'demo' });
+  } else {
+    data.user_id = currentUser.id;
+    if (editingId.trip) await supabase.from('trips').update(data).eq('id', editingId.trip);
+    else { const { data: t } = await supabase.from('trips').insert([data]).select().single(); trips.unshift(t); }
+  }
+  closeModal('trip-modal');
+  if (editingId.trip && currentTripId === editingId.trip) renderTripDetail();
+  else renderTrips();
+  toast(editingId.trip ? 'Trip updated! ✏️' : 'Trip created! 🌍');
+}
+
+async function deleteTrip(id) {
+  if (!confirm('Delete this trip? This cannot be undone.')) return;
+  if (!DEMO_MODE) await supabase.from('trips').delete().eq('id', id);
+  trips = trips.filter(t => t.id !== id);
+  showView('trips');
+  renderTrips();
+  toast('Trip deleted.');
+}
+
+function openActivityModal(id) {
+  editingId.activity = id||null;
+  const trip = trips.find(t=>t.id===currentTripId);
+  document.getElementById('activity-modal-title').textContent = id ? 'Edit Activity' : 'New Activity';
+  const a = id ? activities.find(x=>x.id===id) : {};
+  document.getElementById('act-day').value = a?.day||'';
+  document.getElementById('act-date').value = a?.date||(trip?.start_date||'');
+  document.getElementById('act-time').value = a?.time||'';
+  document.getElementById('act-name').value = a?.activity||'';
+  document.getElementById('act-location').value = a?.location||'';
+  document.getElementById('act-cost').value = a?.cost||'';
+  document.getElementById('act-notes').value = a?.notes||'';
+  document.getElementById('act-status').value = a?.status||'planned';
+  const memberSel = document.getElementById('act-member');
+  memberSel.innerHTML = '<option value="">Unassigned</option>' + members.map(m=>`<option value="${m.id}">${m.avatar} ${m.name}</option>`).join('');
+  memberSel.value = a?.member_id||'';
+  document.getElementById('location-preview').style.display = 'none';
+  openModal('activity-modal');
+}
+
+function updateLocationPreview(val) {
+  const prev = document.getElementById('location-preview');
+  if (val.length > 3) {
+    prev.style.display = '';
+    document.getElementById('loc-address').textContent = val + ' — location preview';
+  } else { prev.style.display = 'none'; }
+}
+
+async function saveActivity() {
+  const data = {
+    trip_id: currentTripId,
+    day: +document.getElementById('act-day').value||1,
+    date: document.getElementById('act-date').value,
+    time: document.getElementById('act-time').value,
+    activity: document.getElementById('act-name').value,
+    location: document.getElementById('act-location').value,
+    cost: +document.getElementById('act-cost').value||0,
+    member_id: document.getElementById('act-member').value,
+    status: document.getElementById('act-status').value,
+    notes: document.getElementById('act-notes').value
+  };
+  if (!data.activity) { toast('Activity name is required'); return; }
+  if (DEMO_MODE) {
+    if (editingId.activity) Object.assign(activities.find(a=>a.id===editingId.activity), data);
+    else activities.push({ ...data, id: 'a'+Date.now() });
+  } else {
+    if (editingId.activity) await supabase.from('activities').update(data).eq('id', editingId.activity);
+    else { const { data: a } = await supabase.from('activities').insert([data]).select().single(); activities.push(a); }
+  }
+  closeModal('activity-modal');
+  renderPlanner();
+  renderTripDetail();
+  toast(editingId.activity ? 'Activity updated!' : 'Activity added! 🗓');
+}
+
+async function deleteActivity(id) {
+  if (!DEMO_MODE) await supabase.from('activities').delete().eq('id', id);
+  activities = activities.filter(a => a.id !== id);
+  renderPlanner();
+  renderTripDetail();
+  toast('Activity removed.');
+}
+
+function openMemberModal(id) {
+  editingId.member = id||null;
+  document.getElementById('member-modal-title').textContent = id ? 'Edit Member' : 'Add Member';
+  const m = id ? members.find(x=>x.id===id) : {};
+  document.getElementById('mem-name').value = m?.name||'';
+  document.getElementById('mem-role').value = m?.role||'';
+  document.getElementById('mem-notes').value = m?.notes||'';
+  selectedAvatar = m?.avatar||'🧳';
+  renderAvatarSelect();
+  openModal('member-modal');
+}
+
+async function saveMember() {
+  const data = {
+    trip_id: currentTripId,
+    name: document.getElementById('mem-name').value,
+    role: document.getElementById('mem-role').value,
+    avatar: selectedAvatar,
+    notes: document.getElementById('mem-notes').value
+  };
+  if (!data.name) { toast('Name is required'); return; }
+  if (DEMO_MODE) {
+    if (editingId.member) Object.assign(members.find(m=>m.id===editingId.member), data);
+    else members.push({ ...data, id: 'm'+Date.now() });
+  } else {
+    if (editingId.member) await supabase.from('members').update(data).eq('id', editingId.member);
+    else { const { data: m } = await supabase.from('members').insert([data]).select().single(); members.push(m); }
+  }
+  closeModal('member-modal');
+  renderMembers();
+  toast(editingId.member ? 'Member updated!' : 'Member added! 👋');
+}
+
+async function deleteMember(id) {
+  if (!DEMO_MODE) await supabase.from('members').delete().eq('id', id);
+  members = members.filter(m => m.id !== id);
+  renderMembers();
+  toast('Member removed.');
+}
+
+function openExpenseModal(id) {
+  editingId.expense = id||null;
+  document.getElementById('expense-modal-title').textContent = id ? 'Edit Expense' : 'Add Expense';
+  const e = id ? expenses.find(x=>x.id===id) : {};
+  document.getElementById('exp-desc').value = e?.description||'';
+  document.getElementById('exp-amount').value = e?.amount||'';
+  document.getElementById('exp-cat').value = e?.category||'food';
+  const payerSel = document.getElementById('exp-payer');
+  payerSel.innerHTML = members.map(m=>`<option value="${m.id}">${m.avatar} ${m.name}</option>`).join('');
+  payerSel.value = e?.payer_id||'';
+  const sharedEl = document.getElementById('exp-shared');
+  sharedEl.innerHTML = members.map(m=>`<label style="display:flex;align-items:center;gap:.4rem;cursor:pointer;padding:.3rem .7rem;border-radius:20px;background:var(--cream);font-size:.85rem;">
+    <input type="checkbox" value="${m.id}" ${e?.shared_with?.includes(m.id)?'checked':''} style="width:14px;height:14px;"> ${m.avatar} ${m.name}</label>`).join('');
+  openModal('expense-modal');
+}
+
+async function saveExpense() {
+  const shared = Array.from(document.querySelectorAll('#exp-shared input:checked')).map(c=>c.value);
+  const data = {
+    trip_id: currentTripId,
+    description: document.getElementById('exp-desc').value,
+    amount: +document.getElementById('exp-amount').value||0,
+    category: document.getElementById('exp-cat').value,
+    payer_id: document.getElementById('exp-payer').value,
+    shared_with: shared.length ? shared : members.map(m=>m.id)
+  };
+  if (!data.description) { toast('Description is required'); return; }
+  if (DEMO_MODE) {
+    if (editingId.expense) Object.assign(expenses.find(e=>e.id===editingId.expense), data);
+    else expenses.unshift({ ...data, id: 'e'+Date.now() });
+  } else {
+    if (editingId.expense) await supabase.from('expenses').update(data).eq('id', editingId.expense);
+    else { const { data: ex } = await supabase.from('expenses').insert([data]).select().single(); expenses.unshift(ex); }
+  }
+  closeModal('expense-modal');
+  renderExpenses();
+  renderTripDetail();
+  toast(editingId.expense ? 'Expense updated!' : 'Expense added! 💸');
+}
+
+async function deleteExpense(id) {
+  if (!DEMO_MODE) await supabase.from('expenses').delete().eq('id', id);
+  expenses = expenses.filter(e => e.id !== id);
+  renderExpenses();
+  renderTripDetail();
+  toast('Expense removed.');
+}
+
+// ——— MODAL HELPERS ———
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.addEventListener('click', e => {
+  if (e.target.classList.contains('modal-backdrop')) closeModal(e.target.id);
+});
+
+// ——— UTILS ———
+function fmt(dateStr) {
+  if (!dateStr) return '—';
+  const d = new Date(dateStr + 'T00:00:00');
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+</script>
+
+<!-- ===================== SETUP GUIDE ===================== -->
+<!--
+╔══════════════════════════════════════════════════════════╗
+║            TRAVELGUN — SETUP GUIDE                       ║
+╠══════════════════════════════════════════════════════════╣
+║                                                          ║
+║  DEMO MODE: Open this file in any browser. No setup!     ║
+║  Try all features with sample Japan & Chiang Mai trips.  ║
+║                                                          ║
+║  FULL MODE (Supabase):                                   ║
+║                                                          ║
+║  1. Go to https://supabase.com → New Project             ║
+║                                                          ║
+║  2. Run this SQL in Supabase → SQL Editor:               ║
+║                                                          ║
+║     create table trips (                                 ║
+║       id uuid default gen_random_uuid() primary key,     ║
+║       user_id uuid references auth.users,                ║
+║       name text, destination text,                       ║
+║       start_date date, end_date date,                    ║
+║       budget numeric, cover_url text, notes text,        ║
+║       created_at timestamptz default now()               ║
+║     );                                                   ║
+║     alter table trips enable row level security;         ║
+║     create policy "own trips" on trips                   ║
+║       for all using (auth.uid() = user_id);              ║
+║                                                          ║
+║     create table activities (                            ║
+║       id uuid default gen_random_uuid() primary key,     ║
+║       trip_id uuid references trips on delete cascade,   ║
+║       day int, date date, time text,                     ║
+║       activity text, location text,                      ║
+║       cost numeric, member_id text,                      ║
+║       status text default 'planned', notes text,         ║
+║       created_at timestamptz default now()               ║
+║     );                                                   ║
+║     alter table activities enable row level security;    ║
+║     create policy "trip activities" on activities        ║
+║       for all using (                                    ║
+║         trip_id in (select id from trips                 ║
+║           where user_id = auth.uid()));                  ║
+║                                                          ║
+║     create table members (                               ║
+║       id uuid default gen_random_uuid() primary key,     ║
+║       trip_id uuid references trips on delete cascade,   ║
+║       name text, role text, avatar text, notes text,     ║
+║       created_at timestamptz default now()               ║
+║     );                                                   ║
+║     alter table members enable row level security;       ║
+║     create policy "trip members" on members              ║
+║       for all using (                                    ║
+║         trip_id in (select id from trips                 ║
+║           where user_id = auth.uid()));                  ║
+║                                                          ║
+║     create table expenses (                              ║
+║       id uuid default gen_random_uuid() primary key,     ║
+║       trip_id uuid references trips on delete cascade,   ║
+║       description text, amount numeric,                  ║
+║       category text, payer_id text,                      ║
+║       shared_with text[], -- array of member ids         ║
+║       created_at timestamptz default now()               ║
+║     );                                                   ║
+║     alter table expenses enable row level security;      ║
+║     create policy "trip expenses" on expenses            ║
+║       for all using (                                    ║
+║         trip_id in (select id from trips                 ║
+║           where user_id = auth.uid()));                  ║
+║                                                          ║
+║     create table photos (                                ║
+║       id uuid default gen_random_uuid() primary key,     ║
+║       trip_id uuid references trips on delete cascade,   ║
+║       url text, caption text,                            ║
+║       created_at timestamptz default now()               ║
+║     );                                                   ║
+║     alter table photos enable row level security;        ║
+║     create policy "trip photos" on photos                ║
+║       for all using (                                    ║
+║         trip_id in (select id from trips                 ║
+║           where user_id = auth.uid()));                  ║
+║                                                          ║
+║  3. Storage: Dashboard → Storage → New Bucket            ║
+║     Name: photos  |  Public: YES                         ║
+║                                                          ║
+║  4. Auth: Dashboard → Authentication → Email Settings    ║
+║     (email confirmation optional for testing)            ║
+║                                                          ║
+║  5. Get your keys:                                       ║
+║     Dashboard → Project Settings → API                   ║
+║     Copy: Project URL + anon/public key                  ║
+║                                                          ║
+║  6. Edit this file, find the top script block and        ║
+║     replace YOUR_SUPABASE_URL and YOUR_SUPABASE_ANON_KEY ║
+║                                                          ║
+║  That's it! 🎉 Open in browser and create an account.   ║
+╚══════════════════════════════════════════════════════════╝
+-->
+</body>
+</html>
